@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>學測全科衝刺 (手機版)</title>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        :root {
+            --primary: #3b82f6;
+            --primary-dark: #2563eb;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-sub: #64748b;
+            --correct: #10b981;
+            --wrong: #ef4444;
+            --selected-bg: #eff6ff;
+            --selected-border: #3b82f6;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            padding-top: 70px; /* 留給頂部固定欄位 */
+            padding-bottom: 40px; /* 底部安全距離 */
+            line-height: 1.6;
+        }
+
+        /* --- 頂部固定狀態列 --- */
+        #top-bar {
+            position: fixed; top: 0; left: 0; right: 0;
+            height: 60px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid #e2e8f0;
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0 20px;
+            z-index: 1000;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        .stat-box { font-size: 0.95rem; font-weight: 700; color: var(--primary-dark); display: flex; align-items: center; gap: 6px; }
+        .stat-sub { font-size: 0.75rem; color: var(--text-sub); font-weight: normal; }
+
+        /* --- 主容器 --- */
+        .container {
+            width: 100%; max-width: 600px; margin: 0 auto; padding: 15px;
+            animation: fadeIn 0.4s ease;
+        }
+
+        /* --- 選單樣式 --- */
+        .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 10px; }
+        .menu-card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 20px 15px;
+            text-align: center;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+            border: 1px solid #f1f5f9;
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.1s;
+            touch-action: manipulation;
+        }
+        .menu-card:active { transform: scale(0.96); background: #f1f5f9; }
+        .menu-card.full-width { grid-column: 1 / -1; background: linear-gradient(135deg, #eff6ff 0%, #ffffff 100%); border-color: #bfdbfe; }
+        .menu-card.weakness { background: #fef2f2; border-color: #fecaca; color: var(--wrong); }
+        .menu-title { font-size: 1.1rem; font-weight: bold; margin-bottom: 5px; display: block; }
+        .badge { display: inline-block; background: #e2e8f0; color: #475569; font-size: 0.75rem; padding: 2px 8px; border-radius: 12px; }
+        .badge.red { background: var(--wrong); color: white; }
+
+        /* --- 題目區 --- */
+        .question-card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            font-size: 1.15rem;
+            font-weight: 600;
+            overflow-x: auto; /* 數學公式太長可滑動 */
+        }
+        
+        .options-list { display: flex; flex-direction: column; gap: 12px; }
+        .option-btn {
+            background: var(--card-bg);
+            border: 2px solid #e2e8f0;
+            padding: 16px 20px;
+            border-radius: 12px;
+            font-size: 1rem;
+            color: var(--text-main);
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            touch-action: manipulation;
+            min-height: 60px; /* 手機好點擊 */
+            display: flex; align-items: center;
+        }
+        .option-btn.selected {
+            border-color: var(--selected-border);
+            background: var(--selected-bg);
+            color: var(--primary-dark);
+            font-weight: bold;
+        }
+        
+        /* 圓圈編號 */
+        .opt-idx {
+            width: 28px; height: 28px; border-radius: 50%; background: #e2e8f0; color: #64748b;
+            display: flex; align-items: center; justify-content: center; font-size: 0.8rem; margin-right: 12px; flex-shrink: 0;
+            font-weight: bold;
+        }
+        .option-btn.selected .opt-idx { background: var(--primary); color: white; }
+
+        /* --- 按鈕 --- */
+        .action-btn {
+            width: 100%;
+            padding: 16px;
+            border-radius: 14px;
+            border: none;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: white;
+            background: var(--primary);
+            cursor: pointer;
+            margin-top: 25px;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+            transition: all 0.2s;
+            touch-action: manipulation;
+        }
+        .action-btn:active { transform: scale(0.98); }
+        .action-btn:disabled { background: #cbd5e1; box-shadow: none; cursor: not-allowed; }
+        
+        /* --- 結算報告 --- */
+        .report-item {
+            background: white; border-radius: 12px; padding: 16px; margin-bottom: 12px;
+            border: 1px solid #e2e8f0; box-shadow: 0 2px 4px rgba(0,0,0,0.03);
+            position: relative; overflow: hidden;
+        }
+        .report-item::before {
+            content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px;
+        }
+        .report-item.correct::before { background: var(--correct); }
+        .report-item.wrong::before { background: var(--wrong); }
+        
+        .report-status { font-weight: bold; font-size: 0.9rem; margin-bottom: 8px; display: flex; justify-content: space-between; }
+        .report-q { font-size: 1rem; margin-bottom: 10px; color: var(--text-main); }
+        .report-ans { font-size: 0.9rem; color: var(--text-sub); background: #f8fafc; padding: 8px; border-radius: 6px; }
+        .report-exp { margin-top: 10px; font-size: 0.9rem; color: #475569; border-top: 1px solid #f1f5f9; padding-top: 8px; }
+
+        .score-display {
+            text-align: center; margin: 20px 0;
+            background: white; padding: 20px; border-radius: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+        .score-big { font-size: 2.5rem; font-weight: 800; color: var(--primary); line-height: 1; }
+        .score-label { color: var(--text-sub); font-size: 0.9rem; margin-top: 5px; }
+
+        /* --- 功能按鈕區 --- */
+        .nav-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .btn-text { background: none; border: none; color: var(--text-sub); font-size: 0.95rem; cursor: pointer; padding: 5px 10px; display: flex; align-items: center; gap: 5px; }
+
+        /* --- 畫面切換 --- */
+        .screen { display: none; }
+        .screen.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    </style>
+</head>
+<body>
+
+    <div id="top-bar">
+        <div class="stat-box">
+            <span>🎯 <span id="accuracy-text">0%</span></span>
+        </div>
+        <div class="stat-box">
+            <span class="stat-sub">累積答對</span>
+            <span id="total-correct-count">0</span>
+            <span class="stat-sub">/</span>
+            <span id="total-answer-count">0</span>
+        </div>
+    </div>
+
+    <div class="container">
+        
+        <div id="home-screen" class="screen active">
+            <div style="text-align: center; margin-bottom: 30px; margin-top: 10px;">
+                <h1 style="margin:0; font-size: 1.8rem; color: var(--text-main);">學測衝刺</h1>
+                <p style="margin:5px 0 0; color: var(--text-sub); font-size: 0.9rem;">10題一組・高效刷題模式</p>
+            </div>
+            <div id="menu-area" class="menu-grid"></div>
+        </div>
+
+        <div id="quiz-screen" class="screen">
+            <div class="nav-header">
+                <button class="btn-text" onclick="goHome()">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+                    放棄
+                </button>
+                <div style="font-weight:bold; color:var(--primary);">第 <span id="batch-progress">1</span> / 10 題</div>
+            </div>
+
+            <div class="question-card" id="question-text"></div>
+            <div class="options-list" id="options-area"></div>
+            
+            <button class="action-btn" id="next-btn" onclick="nextQuestion()" disabled>下一題</button>
+        </div>
+
+        <div id="result-screen" class="screen">
+            <div class="score-display">
+                <div class="score-big" id="batch-score-val">80</div>
+                <div class="score-label">本輪分數 (答對 <span id="batch-correct-num">8</span>/10)</div>
+            </div>
+            
+            <div id="report-list"></div>
+            
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                <button class="action-btn" style="background: white; color: var(--text-main); border: 1px solid #e2e8f0; margin-top:0;" onclick="goHome()">🏠 回首頁</button>
+                <button class="action-btn" style="margin-top:0;" onclick="continueNextBatch()">繼續刷題 ➔</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="data.js"></script>
+
+    <script>
+        // --- 核心變數 ---
+        let allQuestions = [];
+        let currentBatchIndex = 0;
+        let globalIndex = 0;
+        let batchSize = 10;
+        let userBatchAnswers = []; 
+        let isWeaknessMode = false;
+        let stats = { correct: 0, total: 0 };
+
+        window.onload = function() {
+            if (!window.questionBank) {
+                document.body.innerHTML = "<div style='text-align:center; margin-top:100px;'>⚠️ 找不到題庫 data.js</div>";
+                return;
+            }
+            updateTopStats();
+            renderMenu();
+        };
+
+        // --- 介面渲染：首頁 ---
+        function renderMenu() {
+            const menuArea = document.getElementById('menu-area');
+            menuArea.innerHTML = '';
+            
+            // 讀取錯題
+            const weaknessList = JSON.parse(localStorage.getItem('myWeakness') || '[]');
+
+            // 1. 全科衝刺按鈕
+            const allBtn = document.createElement('div');
+            allBtn.className = 'menu-card full-width';
+            allBtn.innerHTML = `
+                <span class="menu-title">🎲 全科隨機模擬</span>
+                <span class="badge">總題庫 ${window.questionBank.length} 題</span>
+            `;
+            allBtn.onclick = () => startQuiz('ALL');
+            menuArea.appendChild(allBtn);
+
+            // 2. 錯題本按鈕
+            const weakBtn = document.createElement('div');
+            weakBtn.className = 'menu-card weakness';
+            weakBtn.innerHTML = `
+                <span class="menu-title">📕 錯題複習</span>
+                <span class="badge red">${weaknessList.length} 題需複習</span>
+            `;
+            weakBtn.onclick = () => startQuiz('WEAKNESS');
+            menuArea.appendChild(weakBtn);
+
+            // 3. 各科目按鈕
+            const subjects = [...new Set(window.questionBank.map(q => q.subject))].sort();
+            subjects.forEach(sub => {
+                const count = window.questionBank.filter(q => q.subject === sub).length;
+                const btn = document.createElement('div');
+                btn.className = 'menu-card';
+                btn.innerHTML = `
+                    <span class="menu-title">${sub}</span>
+                    <span class="badge">${count} 題</span>
+                `;
+                btn.onclick = () => startQuiz(sub);
+                menuArea.appendChild(btn);
+            });
+        }
+
+        // --- 核心邏輯：開始測驗 ---
+        function startQuiz(mode) {
+            isWeaknessMode = (mode === 'WEAKNESS');
+            
+            if (mode === 'ALL') {
+                allQuestions = [...window.questionBank];
+            } else if (mode === 'WEAKNESS') {
+                allQuestions = JSON.parse(localStorage.getItem('myWeakness') || '[]');
+                if (allQuestions.length === 0) { alert("目前沒有錯題，太棒了！"); return; }
+            } else {
+                allQuestions = window.questionBank.filter(q => q.subject === mode);
+            }
+
+            // 洗牌
+            allQuestions.sort(() => Math.random() - 0.5);
+            
+            globalIndex = 0;
+            userBatchAnswers = [];
+            startBatch();
+        }
+
+        function startBatch() {
+            currentBatchIndex = 0;
+            userBatchAnswers = [];
+            
+            if (globalIndex >= allQuestions.length) {
+                alert("題目已全部做完！");
+                goHome();
+                return;
+            }
+
+            switchScreen('quiz-screen');
+            window.scrollTo(0, 0);
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const q = allQuestions[globalIndex];
+            const optionsArea = document.getElementById('options-area');
+            const nextBtn = document.getElementById('next-btn');
+            
+            // 更新進度
+            document.getElementById('batch-progress').innerText = currentBatchIndex + 1;
+            document.getElementById('question-text').innerHTML = q.question;
+            optionsArea.innerHTML = '';
+            
+            // 按鈕文字邏輯
+            const isLastInBatch = (currentBatchIndex === batchSize - 1) || (globalIndex === allQuestions.length - 1);
+            nextBtn.innerText = isLastInBatch ? "📝 提交看成績" : "下一題";
+            nextBtn.disabled = true;
+
+            // 產生選項
+            const labels = ['A', 'B', 'C', 'D', 'E'];
+            q.options.forEach((opt, idx) => {
+                const btn = document.createElement('div');
+                btn.className = 'option-btn';
+                btn.innerHTML = `<span class="opt-idx">${labels[idx] || idx+1}</span> <span>${opt}</span>`;
+                // 使用 touchstart 加速反應，兼顧 click
+                btn.onclick = () => selectOption(btn, idx + 1);
+                optionsArea.appendChild(btn);
+            });
+
+            if (window.MathJax) MathJax.typesetPromise();
+        }
+
+        let currentSelection = null;
+
+        function selectOption(btn, index) {
+            document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            currentSelection = index;
+            document.getElementById('next-btn').disabled = false;
+        }
+
+        function nextQuestion() {
+            const currentQ = allQuestions[globalIndex];
+            userBatchAnswers.push({ userAns: currentSelection, qObj: currentQ });
+
+            globalIndex++;
+            currentBatchIndex++;
+
+            if (currentBatchIndex >= batchSize || globalIndex >= allQuestions.length) {
+                processBatchResults();
+            } else {
+                currentSelection = null;
+                // 添加一個微小的延遲讓視覺轉場更順
+                setTimeout(() => {
+                    loadQuestion();
+                    window.scrollTo(0, 0);
+                }, 50);
+            }
+        }
+
+        // --- 結算邏輯 ---
+        function processBatchResults() {
+            let batchCorrectCount = 0;
+            const reportList = document.getElementById('report-list');
+            reportList.innerHTML = '';
+
+            userBatchAnswers.forEach((record, i) => {
+                const isCorrect = (record.userAns === record.qObj.answer);
+                stats.total++;
+                if (isCorrect) {
+                    stats.correct++;
+                    batchCorrectCount++;
+                    if (isWeaknessMode) removeFromWeakness(record.qObj);
+                } else {
+                    if (!isWeaknessMode) addToWeakness(record.qObj);
+                }
+
+                // 產生卡片
+                const card = document.createElement('div');
+                card.className = `report-item ${isCorrect ? 'correct' : 'wrong'}`;
+                const userOptText = record.qObj.options[record.userAns - 1] || "未作答";
+                const correctOptText = record.qObj.options[record.qObj.answer - 1];
+
+                card.innerHTML = `
+                    <div class="report-status">
+                        <span>第 ${i + 1} 題</span>
+                        <span style="color:${isCorrect ? 'var(--correct)' : 'var(--wrong)'}">
+                            ${isCorrect ? '答對 ✅' : '答錯 ❌'}
+                        </span>
+                    </div>
+                    <div class="report-q">${record.qObj.question}</div>
+                    <div class="report-ans">
+                        <div>你的選擇：<strong>${userOptText}</strong></div>
+                        ${!isCorrect ? `<div style="color:var(--wrong); margin-top:4px;">正確答案：<strong>${correctOptText}</strong></div>` : ''}
+                    </div>
+                    <div class="report-exp">
+                        <strong>💡 解析：</strong>${record.qObj.explanation || "暫無解析"}
+                    </div>
+                `;
+                reportList.appendChild(card);
+            });
+
+            updateTopStats();
+            
+            // 分數顯示
+            const score = Math.round((batchCorrectCount / userBatchAnswers.length) * 100);
+            document.getElementById('batch-score-val').innerText = score;
+            document.getElementById('batch-score-val').style.color = score >= 60 ? 'var(--correct)' : 'var(--wrong)';
+            document.getElementById('batch-correct-num').innerText = batchCorrectCount;
+
+            switchScreen('result-screen');
+            window.scrollTo(0, 0);
+            if (window.MathJax) MathJax.typesetPromise();
+        }
+
+        function continueNextBatch() {
+            startBatch();
+        }
+
+        // --- 錯題本與工具 ---
+        function addToWeakness(qObj) {
+            let list = JSON.parse(localStorage.getItem('myWeakness') || '[]');
+            if (!list.some(item => item.question === qObj.question)) {
+                list.push(qObj);
+                localStorage.setItem('myWeakness', JSON.stringify(list));
+            }
+        }
+
+        function removeFromWeakness(qObj) {
+            let list = JSON.parse(localStorage.getItem('myWeakness') || '[]');
+            list = list.filter(item => item.question !== qObj.question);
+            localStorage.setItem('myWeakness', JSON.stringify(list));
+        }
+
+        function updateTopStats() {
+            const percent = stats.total === 0 ? 0 : Math.round((stats.correct / stats.total) * 100);
+            document.getElementById('accuracy-text').innerText = `${percent}%`;
+            document.getElementById('accuracy-text').style.color = percent >= 60 ? 'var(--correct)' : 'var(--wrong)';
+            document.getElementById('total-correct-count').innerText = stats.correct;
+            document.getElementById('total-answer-count').innerText = stats.total;
+        }
+
+        function switchScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function goHome() {
+            renderMenu();
+            switchScreen('home-screen');
+            window.scrollTo(0, 0);
+        }
+    </script>
+</body>
+</html>
