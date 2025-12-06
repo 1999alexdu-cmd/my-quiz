@@ -1974,4 +1974,78 @@ window.questionBank = [{ "id": 2, "subject": "科目", "question": "題目內容
 { "id": 1975, "subject": "數學", "question": "在 \\triangle ABC 中，已知 a = 6, c = 4, \\angle B = 60^{\\circ}，則 b 的長度為何？", "options": ["A. 2\\sqrt{7}", "B. 2\\sqrt{5}", "C. 6", "D. 7"], "answer": 0, "explanation": "" },
 { "id": 1976, "subject": "數學", "question": "已知平面向量 \\vec{a}, \\vec{b} 滿足 |\\vec{a}| = 2, |\\vec{b}| = 3, \\vec{a} \\cdot \\vec{b} = 3，則 \\vec{a} 與 \\vec{b} 的夾角為何？", "options": ["A. 30^{\\circ}", "B. 45^{\\circ}", "C. 60^{\\circ}", "D. 90^{\\circ}"], "answer": 2, "explanation": "" },
 
-];
+
+];// ==========================================
+// 自動修復腳本 (請貼在 window.questionBank 定義之後)
+// ==========================================
+(function() {
+    console.log("開始執行題庫修復...");
+
+    // 1. 修正數學科的特定錯誤題目 (數值與邏輯修正)
+    const mathCorrections = [
+      {
+        "id": 1494,
+        "subject": "數學",
+        "question": "若矩陣 A = \\begin{pmatrix} 2 & 1 \\\\ 3 & x \\end{pmatrix} 的行列式值為 1，則 x 的值為何？",
+        "options": ["A. 1", "B. 2", "C. 3", "D. 4"],
+        "answer": 1,
+        "explanation": "行列式 = 2x - 3 = 1 => 2x = 4 => x = 2"
+      },
+      {
+        "id": 1593,
+        "subject": "數學",
+        "question": "橢圓 \\frac{(x-1)^2}{4} + \\frac{(y-2)^2}{9} = 1 的中心坐標為何？",
+        "options": ["A. (1, 2)", "B. (-1, -2)", "C. (2, 1)", "D. (-2, -1)"],
+        "answer": 0,
+        "explanation": "標準式中心為 (h, k)，此處 h=1, k=2"
+      },
+      {
+        "id": 1659,
+        "subject": "數學",
+        "question": "拋物線 x^2 = -12y 的焦點坐標為何？",
+        "options": ["A. (3, 0)", "B. (0, 3)", "C. (-3, 0)", "D. (0, -3)"],
+        "answer": 3,
+        "explanation": "4c = -12 => c = -3，開口向下，焦點為 (0, -3)"
+      },
+      {
+        "id": 1807,
+        "subject": "數學",
+        "question": "已知 a = 2^{100}, b = 3^{75}, c = 5^{50}，試比較 a, b, c 三數的大小關係。",
+        "options": ["A. a > b > c", "B. b > c > a", "C. b > a > c", "D. c > b > a"],
+        "answer": 1,
+        "explanation": "指數最大公約數為 25。a=(2^4)^25=16^25, b=(3^3)^25=27^25, c=(5^2)^25=25^25。故 b > c > a。"
+      },
+      {
+        "id": 1893,
+        "subject": "數學",
+        "question": "設 a = 10^{\\frac{1}{3}}, b = 2, c = \\sqrt[3]{10}，試比較 a, b, c 三數的大小關係。",
+        "options": ["A. a = c > b", "B. b > a = c", "C. a = c < b", "D. b > c > a"],
+        "answer": 0,
+        "explanation": "c 與 a 相同。2 = 8^(1/3)。因為 10 > 8，所以 10^(1/3) > 2，即 a > b。"
+      }
+    ];
+
+    // 應用數學修正
+    mathCorrections.forEach(fix => {
+        const idx = window.questionBank.findIndex(q => q.id === fix.id);
+        if (idx !== -1) {
+            window.questionBank[idx] = fix;
+        }
+    });
+
+    // 2. 修正自然科選項錯位問題 (ID 760 - 1053)
+    const backupData = JSON.parse(JSON.stringify(window.questionBank));
+    const startID = 760;
+    const endID = 1053; 
+
+    for (let id = startID; id <= endID; id++) {
+        const targetIndex = window.questionBank.findIndex(q => q.id === id);
+        const sourceData = backupData.find(q => q.id === id + 1);
+
+        if (targetIndex !== -1 && sourceData) {
+            window.questionBank[targetIndex].options = sourceData.options;
+            window.questionBank[targetIndex].answer = sourceData.answer;
+        }
+    }
+    console.log("題庫修復完成！");
+})();
